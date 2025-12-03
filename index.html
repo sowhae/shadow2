@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Silhouette Trails</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Main canvas for trail rendering -->
+        <canvas id="mainCanvas"></canvas>
+
+        <!-- Hidden video element for webcam -->
+        <video id="webcam" autoplay playsinline></video>
+
+        <!-- Hidden canvas for segmentation processing -->
+        <canvas id="segmentationCanvas"></canvas>
+
+        <!-- UI overlay -->
+        <div id="ui">
+            <!-- Small camera preview -->
+            <div id="preview">
+                <canvas id="previewCanvas"></canvas>
+            </div>
+
+            <!-- Status indicator -->
+            <div id="status">Initializing...</div>
+
+            <!-- Controls -->
+            <div id="controls">
+                <button id="toggleBtn">Start</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>
