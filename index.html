@@ -4,36 +4,279 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Silhouette Trails</title>
-    <link rel="stylesheet" href="styles.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: #000;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        #app {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        video {
+            display: none;
+        }
+
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #status {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            padding: 10px 16px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            pointer-events: all;
+        }
+
+        button {
+            padding: 12px 32px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 25px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        button.active {
+            background: rgba(100, 255, 150, 0.3);
+            border-color: rgba(100, 255, 150, 0.5);
+        }
+    </style>
 </head>
 <body>
     <div id="app">
-        <!-- Main canvas for trail rendering -->
-        <canvas id="mainCanvas"></canvas>
+        <canvas id="canvas"></canvas>
+        <video id="video" autoplay playsinline></video>
 
-        <!-- Hidden video element for webcam -->
-        <video id="webcam" autoplay playsinline></video>
-
-        <!-- Hidden canvas for segmentation processing -->
-        <canvas id="segmentationCanvas"></canvas>
-
-        <!-- UI overlay -->
         <div id="ui">
-            <!-- Small camera preview -->
-            <div id="preview">
-                <canvas id="previewCanvas"></canvas>
-            </div>
-
-            <!-- Status indicator -->
             <div id="status">Initializing...</div>
-
-            <!-- Controls -->
             <div id="controls">
-                <button id="toggleBtn">Start</button>
+                <button id="startBtn">Start</button>
             </div>
         </div>
     </div>
 
-    <script type="module" src="app.js"></script>
+    <script type="module">
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const startBtn = document.getElementById('startBtn');
+        const status = document.getElementById('status');
+
+        let isRunning = false;
+        let trailCanvas = document.createElement('canvas');
+        let trailCtx = trailCanvas.getContext('2d');
+
+        // Set canvas sizes
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            trailCanvas.width = canvas.width;
+            trailCanvas.height = canvas.height;
+        }
+
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Initialize camera
+        async function initCamera() {
+            try {
+                status.textContent = 'Requesting camera...';
+
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        facingMode: 'user'
+                    }
+                });
+
+                video.srcObject = stream;
+
+                await new Promise((resolve) => {
+                    video.onloadedmetadata = () => {
+                        video.play();
+                        resolve();
+                    };
+                });
+
+                status.textContent = 'Ready! Click Start';
+                startBtn.disabled = false;
+                console.log('Camera ready:', video.videoWidth, 'x', video.videoHeight);
+            } catch (error) {
+                status.textContent = 'Error: ' + error.message;
+                console.error('Camera error:', error);
+            }
+        }
+
+        // Simple brightness detection for motion
+        let lastBrightness = [];
+
+        function getBrightness(imageData) {
+            let total = 0;
+            for (let i = 0; i < imageData.data.length; i += 4) {
+                const avg = (imageData.data[i] + imageData.data[i+1] + imageData.data[i+2]) / 3;
+                total += avg;
+            }
+            return total / (imageData.data.length / 4);
+        }
+
+        function detectMotion(imageData) {
+            const gridSize = 32;
+            const cols = Math.floor(canvas.width / gridSize);
+            const rows = Math.floor(canvas.height / gridSize);
+            const motionAreas = [];
+
+            for (let row = 0; row < rows; row++) {
+                for (let col = 0; col < cols; col++) {
+                    const x = col * gridSize;
+                    const y = row * gridSize;
+
+                    let brightness = 0;
+                    let count = 0;
+
+                    for (let py = y; py < y + gridSize && py < canvas.height; py += 4) {
+                        for (let px = x; px < x + gridSize && px < canvas.width; px += 4) {
+                            const idx = (py * canvas.width + px) * 4;
+                            const avg = (imageData.data[idx] + imageData.data[idx+1] + imageData.data[idx+2]) / 3;
+                            brightness += avg;
+                            count++;
+                        }
+                    }
+
+                    brightness /= count;
+
+                    const idx = row * cols + col;
+                    if (lastBrightness[idx] !== undefined) {
+                        const diff = Math.abs(brightness - lastBrightness[idx]);
+                        if (diff > 10) {
+                            motionAreas.push({
+                                x: x + gridSize / 2,
+                                y: y + gridSize / 2,
+                                intensity: Math.min(diff / 50, 1)
+                            });
+                        }
+                    }
+                    lastBrightness[idx] = brightness;
+                }
+            }
+
+            return motionAreas;
+        }
+
+        function animate() {
+            if (!isRunning) return;
+
+            // Draw video to canvas (mirrored)
+            ctx.save();
+            ctx.scale(-1, 1);
+            ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
+            ctx.restore();
+
+            // Get image data for motion detection
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const motionAreas = detectMotion(imageData);
+
+            // Fade previous trails
+            trailCtx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            trailCtx.fillRect(0, 0, trailCanvas.width, trailCanvas.height);
+
+            // Draw new motion trails
+            trailCtx.globalCompositeOperation = 'lighter';
+
+            motionAreas.forEach((area, i) => {
+                const hue = (Date.now() / 20 + i * 30) % 360;
+                const alpha = area.intensity * 0.8;
+                const size = 40 + area.intensity * 60;
+
+                const gradient = trailCtx.createRadialGradient(
+                    area.x, area.y, 0,
+                    area.x, area.y, size
+                );
+
+                gradient.addColorStop(0, `hsla(${hue}, 100%, 60%, ${alpha})`);
+                gradient.addColorStop(0.5, `hsla(${hue}, 100%, 50%, ${alpha * 0.5})`);
+                gradient.addColorStop(1, `hsla(${hue}, 100%, 40%, 0)`);
+
+                trailCtx.fillStyle = gradient;
+                trailCtx.fillRect(area.x - size, area.y - size, size * 2, size * 2);
+            });
+
+            trailCtx.globalCompositeOperation = 'source-over';
+
+            // Composite trails on top
+            ctx.globalCompositeOperation = 'screen';
+            ctx.drawImage(trailCanvas, 0, 0);
+            ctx.globalCompositeOperation = 'source-over';
+
+            requestAnimationFrame(animate);
+        }
+
+        startBtn.addEventListener('click', () => {
+            if (!isRunning) {
+                isRunning = true;
+                startBtn.textContent = 'Stop';
+                startBtn.classList.add('active');
+                status.textContent = 'Running - Move around!';
+                animate();
+            } else {
+                isRunning = false;
+                startBtn.textContent = 'Start';
+                startBtn.classList.remove('active');
+                status.textContent = 'Stopped';
+            }
+        });
+
+        // Start initialization
+        initCamera();
+    </script>
 </body>
 </html>
