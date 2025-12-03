@@ -3,6 +3,8 @@
  */
 export async function initWebcam(videoElement) {
     try {
+        console.log('Requesting webcam access...');
+
         const stream = await navigator.mediaDevices.getUserMedia({
             video: {
                 width: { ideal: 1280 },
@@ -12,18 +14,37 @@ export async function initWebcam(videoElement) {
             audio: false
         });
 
+        console.log('Webcam access granted');
         videoElement.srcObject = stream;
 
         // Wait for video to be ready
         return new Promise((resolve, reject) => {
             videoElement.onloadedmetadata = () => {
-                videoElement.play();
-                resolve(stream);
+                console.log(`Video loaded: ${videoElement.videoWidth}x${videoElement.videoHeight}`);
+                videoElement.play()
+                    .then(() => {
+                        console.log('Video playing');
+                        resolve(stream);
+                    })
+                    .catch(reject);
             };
-            videoElement.onerror = reject;
+            videoElement.onerror = (e) => {
+                console.error('Video error:', e);
+                reject(e);
+            };
+
+            // Timeout after 10 seconds
+            setTimeout(() => reject(new Error('Webcam initialization timeout')), 10000);
         });
     } catch (error) {
-        throw new Error('Failed to access webcam: ' + error.message);
+        console.error('Webcam error:', error);
+        if (error.name === 'NotAllowedError') {
+            throw new Error('Camera permission denied. Please allow camera access.');
+        } else if (error.name === 'NotFoundError') {
+            throw new Error('No camera found. Please connect a webcam.');
+        } else {
+            throw new Error('Failed to access webcam: ' + error.message);
+        }
     }
 }
 

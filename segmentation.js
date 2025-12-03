@@ -11,15 +11,19 @@ export class SegmentationEngine {
 
     async init() {
         try {
+            console.log('Loading MediaPipe Vision tasks...');
+
             // Load MediaPipe Vision tasks
             const vision = await FilesetResolver.forVisionTasks(
-                'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm'
+                'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.9/wasm'
             );
 
-            // Create image segmenter with multiclass mode for multiple people
+            console.log('Creating image segmenter...');
+
+            // Create image segmenter - using standard selfie segmentation
             this.segmenter = await ImageSegmenter.createFromOptions(vision, {
                 baseOptions: {
-                    modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite',
+                    modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
                     delegate: 'GPU'
                 },
                 outputCategoryMask: true,
@@ -27,10 +31,10 @@ export class SegmentationEngine {
                 runningMode: 'VIDEO'
             });
 
-            console.log('Segmentation engine initialized');
+            console.log('✓ Segmentation engine initialized successfully');
         } catch (error) {
-            console.error('Failed to initialize segmentation:', error);
-            throw error;
+            console.error('✗ Failed to initialize segmentation:', error);
+            throw new Error('Failed to load segmentation model: ' + error.message);
         }
     }
 
@@ -80,54 +84,42 @@ export class SegmentationEngine {
 
         // MediaPipe selfie segmentation categories:
         // 0 = background
-        // 1 = person 1
-        // 2 = person 2, etc.
+        // 1 = person (or hair)
+        // For multi-person, we'll detect connected components
 
-        // Find all unique person IDs
-        const personIds = new Set();
-        for (let i = 0; i < maskData.length; i++) {
-            if (maskData[i] > 0) {
-                personIds.add(maskData[i]);
-            }
-        }
+        const points = [];
+        const maskPoints = [];
 
-        // Create silhouette data for each person
-        personIds.forEach(personId => {
-            const points = [];
-            const maskPoints = [];
+        // Extract all person pixels
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                const idx = y * width + x;
+                if (maskData[idx] > 0) {
+                    points.push({ x, y });
 
-            // Extract all points belonging to this person
-            for (let y = 0; y < height; y++) {
-                for (let x = 0; x < width; x++) {
-                    const idx = y * width + x;
-                    if (maskData[idx] === personId) {
-                        points.push({ x, y });
-
-                        // Sample points for mask (not every pixel, for performance)
-                        if (x % 2 === 0 && y % 2 === 0) {
-                            maskPoints.push({ x, y });
-                        }
+                    // Sample points for mask (not every pixel, for performance)
+                    if (x % 3 === 0 && y % 3 === 0) {
+                        maskPoints.push({ x, y });
                     }
                 }
             }
+        }
 
-            if (points.length > 100) { // Minimum threshold
-                // Calculate centroid
-                const centroid = calculateCentroid(maskPoints);
+        if (points.length > 100) { // Minimum threshold
+            // For now, treat all detected pixels as one person
+            // In future, could add connected component analysis for multi-person
+            const centroid = calculateCentroid(maskPoints);
+            const contour = this.extractContour(maskData, width, height, 1);
 
-                // Extract contour (simplified boundary points)
-                const contour = this.extractContour(maskData, width, height, personId);
-
-                silhouettes.push({
-                    id: personId,
-                    centroid,
-                    points: maskPoints, // Sampled points for rendering
-                    contour, // Boundary points
-                    timestamp,
-                    area: points.length
-                });
-            }
-        });
+            silhouettes.push({
+                id: 1, // Single person for now
+                centroid,
+                points: maskPoints,
+                contour,
+                timestamp,
+                area: points.length
+            });
+        }
 
         return silhouettes;
     }
@@ -136,17 +128,17 @@ export class SegmentationEngine {
         const contour = [];
 
         // Simple contour extraction: find edge pixels
-        for (let y = 1; y < height - 1; y += 2) { // Sample every other row for performance
-            for (let x = 1; x < width - 1; x += 2) {
+        for (let y = 1; y < height - 1; y += 3) { // Sample every 3rd row for performance
+            for (let x = 1; x < width - 1; x += 3) {
                 const idx = y * width + x;
 
-                if (maskData[idx] === personId) {
-                    // Check if this is an edge pixel (has a neighbor that's different)
+                if (maskData[idx] > 0) {
+                    // Check if this is an edge pixel (has a neighbor that's background)
                     const isEdge =
-                        maskData[idx - 1] !== personId ||
-                        maskData[idx + 1] !== personId ||
-                        maskData[idx - width] !== personId ||
-                        maskData[idx + width] !== personId;
+                        maskData[idx - 1] === 0 ||
+                        maskData[idx + 1] === 0 ||
+                        maskData[idx - width] === 0 ||
+                        maskData[idx + width] === 0;
 
                     if (isEdge) {
                         contour.push({ x, y });

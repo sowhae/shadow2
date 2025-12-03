@@ -51,21 +51,29 @@ class SilhouetteTrailApp {
 
     async init() {
         try {
-            updateStatus('Initializing camera...');
-            await initWebcam(this.webcam);
+            console.log('Starting initialization...');
 
-            updateStatus('Loading segmentation model...');
+            updateStatus('Requesting camera access...');
+            await initWebcam(this.webcam);
+            console.log('✓ Camera initialized');
+
+            updateStatus('Loading AI model (this may take 10-20 seconds)...');
             this.segmentationEngine = new SegmentationEngine();
             await this.segmentationEngine.init();
+            console.log('✓ Segmentation engine ready');
 
             this.trailRenderer = new TrailRenderer(this.mainCanvas.width, this.mainCanvas.height);
+            console.log('✓ Trail renderer ready');
 
-            updateStatus('Ready');
+            updateStatus('Ready! Click Start to begin');
             this.toggleBtn.textContent = 'Start';
             this.toggleBtn.disabled = false;
+            console.log('✓ App ready');
         } catch (error) {
-            console.error('Initialization error:', error);
+            console.error('✗ Initialization error:', error);
             updateStatus('Error: ' + error.message);
+            this.toggleBtn.textContent = 'Failed';
+            this.toggleBtn.disabled = true;
         }
     }
 
@@ -103,6 +111,16 @@ class SilhouetteTrailApp {
 
                 // Update preview
                 this.updatePreview(segmentationData);
+            } else {
+                // No segmentation data, just render existing trails
+                this.trailRenderer.render(this.mainCtx);
+
+                // Still update preview with webcam
+                const { width, height } = this.previewCanvas;
+                this.previewCtx.save();
+                this.previewCtx.scale(-1, 1);
+                this.previewCtx.drawImage(this.webcam, -width, 0, width, height);
+                this.previewCtx.restore();
             }
         } catch (error) {
             console.error('Animation error:', error);
