@@ -104,6 +104,10 @@
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+
     <script type="module">
         const video = document.getElementById('video');
         const canvas = document.getElementById('canvas');
@@ -115,6 +119,11 @@
         let trailCanvas = document.createElement('canvas');
         let trailCtx = trailCanvas.getContext('2d');
 
+        // Hand detection variables
+        let hands = null;
+        let handResults = null;
+        let particles = [];
+
         // Set canvas sizes
         function resizeCanvas() {
             canvas.width = window.innerWidth;
@@ -125,6 +134,26 @@
 
         resizeCanvas();
         window.addEventListener('resize', resizeCanvas);
+
+        // Initialize MediaPipe Hands
+        async function initHands() {
+            hands = new Hands({
+                locateFile: (file) => {
+                    return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+                }
+            });
+
+            hands.setOptions({
+                maxNumHands: 2,
+                modelComplexity: 1,
+                minDetectionConfidence: 0.5,
+                minTrackingConfidence: 0.5
+            });
+
+            hands.onResults((results) => {
+                handResults = results;
+            });
+        }
 
         // Initialize camera
         async function initCamera() {
@@ -148,6 +177,8 @@
                     };
                 });
 
+                status.textContent = 'Initializing hand detection...';
+                await initHands();
                 status.textContent = 'Ready! Click Start';
                 startBtn.disabled = false;
                 console.log('Camera ready:', video.videoWidth, 'x', video.videoHeight);
@@ -156,6 +187,110 @@
                 console.error('Camera error:', error);
             }
         }
+
+        // Gesture recognition
+        function recognizeGesture(landmarks) {
+            const fingers = [
+                { tip: 4, pip: 3 },   // Thumb
+                { tip: 8, pip: 6 },   // Index
+                { tip: 12, pip: 10 }, // Middle
+                { tip: 16, pip: 14 }, // Ring
+                { tip: 20, pip: 18 }  // Pinky
+            ];
+
+            const extended = fingers.map((finger, i) => {
+                if (i === 0) { // Thumb
+                    return landmarks[finger.tip].x < landmarks[finger.pip].x;
+                }
+                return landmarks[finger.tip].y < landmarks[finger.pip].y;
+            });
+
+            // Peace sign: index and middle up, others down
+            if (extended[1] && extended[2] && !extended[3] && !extended[4]) {
+                return 'peace';
+            }
+            // Thumbs up: only thumb extended
+            if (extended[0] && !extended[1] && !extended[2] && !extended[3] && !extended[4]) {
+                return 'thumbsup';
+            }
+            // Open palm: all fingers extended
+            if (extended.every(e => e)) {
+                return 'palm';
+            }
+            // Fist: no fingers extended
+            if (!extended[1] && !extended[2] && !extended[3] && !extended[4]) {
+                return 'fist';
+            }
+            // Pointing: only index extended
+            if (!extended[0] && extended[1] && !extended[2] && !extended[3] && !extended[4]) {
+                return 'point';
+            }
+
+            return null;
+        }
+
+        // Particle system
+        class Particle {
+            constructor(x, y, vx, vy, color, size) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.color = color;
+                this.size = size;
+                this.life = 1.0;
+                this.decay = 0.02;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.2; // Gravity
+                this.life -= this.decay;
+            }
+
+            draw(ctx) {
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x - this.size/2, this.y - this.size/2, this.size, this.size);
+                ctx.globalAlpha = 1;
+            }
+
+            isDead() {
+                return this.life <= 0;
+            }
+        }
+
+        // Create particles for gestures
+        function createParticles(x, y, gesture) {
+            const count = 30;
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count;
+                const speed = 3 + Math.random() * 3;
+                const vx = Math.cos(angle) * speed;
+                const vy = Math.sin(angle) * speed;
+
+                let color;
+                if (gesture === 'peace') {
+                    const hue = (i * 360 / count) % 360;
+                    color = `hsl(${hue}, 100%, 60%)`;
+                } else if (gesture === 'thumbsup') {
+                    color = `hsl(120, 100%, 60%)`;
+                } else if (gesture === 'palm') {
+                    color = `hsl(${Math.random() * 360}, 100%, 60%)`;
+                } else if (gesture === 'fist') {
+                    color = `hsl(0, 100%, 60%)`;
+                } else if (gesture === 'point') {
+                    color = `hsl(280, 100%, 60%)`;
+                }
+
+                particles.push(new Particle(x, y, vx, vy, color, 8));
+            }
+        }
+
+        // Track gesture states
+        let lastGestures = new Map();
+        let gestureEffects = new Map();
 
         // Simple brightness detection for motion
         let lastBrightness = [];
@@ -212,7 +347,7 @@
             return motionAreas;
         }
 
-        function animate() {
+        async function animate() {
             if (!isRunning) return;
 
             // Draw video to canvas (mirrored)
@@ -220,6 +355,11 @@
             ctx.scale(-1, 1);
             ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
             ctx.restore();
+
+            // Send frame to MediaPipe Hands
+            if (hands && video.readyState === 4) {
+                await hands.send({ image: video });
+            }
 
             // Get image data for motion detection
             const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -256,6 +396,137 @@
             ctx.globalCompositeOperation = 'screen';
             ctx.drawImage(trailCanvas, 0, 0);
             ctx.globalCompositeOperation = 'source-over';
+
+            // Process hand detection and draw neon effects
+            if (handResults && handResults.multiHandLandmarks) {
+                handResults.multiHandLandmarks.forEach((landmarks, handIndex) => {
+                    // Convert normalized coordinates to canvas coordinates
+                    const canvasLandmarks = landmarks.map(lm => ({
+                        x: (1 - lm.x) * canvas.width, // Mirror x coordinate
+                        y: lm.y * canvas.height,
+                        z: lm.z
+                    }));
+
+                    // Recognize gesture
+                    const gesture = recognizeGesture(landmarks);
+                    const handId = `hand_${handIndex}`;
+
+                    // Trigger particle effect on new gesture
+                    if (gesture && gesture !== lastGestures.get(handId)) {
+                        const wrist = canvasLandmarks[0];
+                        createParticles(wrist.x, wrist.y, gesture);
+                        gestureEffects.set(handId, { gesture, time: Date.now() });
+                    }
+                    lastGestures.set(handId, gesture);
+
+                    // Draw neon glow around hand
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+
+                    // Determine glow color based on gesture
+                    let glowHue = 180;
+                    if (gesture === 'peace') glowHue = 280;
+                    else if (gesture === 'thumbsup') glowHue = 120;
+                    else if (gesture === 'palm') glowHue = 60;
+                    else if (gesture === 'fist') glowHue = 0;
+                    else if (gesture === 'point') glowHue = 320;
+
+                    // Draw connections with neon glow
+                    const connections = [
+                        [0, 1], [1, 2], [2, 3], [3, 4],      // Thumb
+                        [0, 5], [5, 6], [6, 7], [7, 8],      // Index
+                        [0, 9], [9, 10], [10, 11], [11, 12], // Middle
+                        [0, 13], [13, 14], [14, 15], [15, 16], // Ring
+                        [0, 17], [17, 18], [18, 19], [19, 20], // Pinky
+                        [5, 9], [9, 13], [13, 17]            // Palm
+                    ];
+
+                    connections.forEach(([start, end]) => {
+                        const startPoint = canvasLandmarks[start];
+                        const endPoint = canvasLandmarks[end];
+
+                        ctx.strokeStyle = `hsla(${glowHue}, 100%, 60%, 0.8)`;
+                        ctx.lineWidth = 8;
+                        ctx.shadowBlur = 20;
+                        ctx.shadowColor = `hsl(${glowHue}, 100%, 60%)`;
+
+                        ctx.beginPath();
+                        ctx.moveTo(startPoint.x, startPoint.y);
+                        ctx.lineTo(endPoint.x, endPoint.y);
+                        ctx.stroke();
+                    });
+
+                    // Draw landmarks with enhanced neon glow
+                    canvasLandmarks.forEach((point, i) => {
+                        const isTip = [4, 8, 12, 16, 20].includes(i);
+                        const size = isTip ? 10 : 6;
+
+                        const gradient = ctx.createRadialGradient(
+                            point.x, point.y, 0,
+                            point.x, point.y, size * 3
+                        );
+
+                        gradient.addColorStop(0, `hsla(${glowHue}, 100%, 80%, 1)`);
+                        gradient.addColorStop(0.4, `hsla(${glowHue}, 100%, 60%, 0.8)`);
+                        gradient.addColorStop(1, `hsla(${glowHue}, 100%, 40%, 0)`);
+
+                        ctx.fillStyle = gradient;
+                        ctx.shadowBlur = 30;
+                        ctx.shadowColor = `hsl(${glowHue}, 100%, 60%)`;
+                        ctx.fillRect(point.x - size*3, point.y - size*3, size*6, size*6);
+                    });
+
+                    ctx.restore();
+
+                    // Display gesture name
+                    if (gesture) {
+                        const wrist = canvasLandmarks[0];
+                        ctx.save();
+                        ctx.font = 'bold 24px sans-serif';
+                        ctx.fillStyle = `hsl(${glowHue}, 100%, 70%)`;
+                        ctx.shadowBlur = 10;
+                        ctx.shadowColor = `hsl(${glowHue}, 100%, 50%)`;
+                        ctx.textAlign = 'center';
+                        ctx.fillText(gesture.toUpperCase(), wrist.x, wrist.y - 40);
+                        ctx.restore();
+                    }
+                });
+            }
+
+            // Update and draw particles
+            particles = particles.filter(p => !p.isDead());
+            particles.forEach(p => {
+                p.update();
+                p.draw(ctx);
+            });
+
+            // Special effects based on gestures
+            gestureEffects.forEach((effect, handId) => {
+                const elapsed = Date.now() - effect.time;
+
+                if (effect.gesture === 'thumbsup' && elapsed < 500) {
+                    // Screen flash
+                    const alpha = 1 - elapsed / 500;
+                    ctx.fillStyle = `rgba(100, 255, 150, ${alpha * 0.3})`;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                }
+
+                if (effect.gesture === 'fist' && elapsed < 300) {
+                    // Screen shake effect (chromatic aberration)
+                    const shake = (1 - elapsed / 300) * 10;
+                    ctx.globalCompositeOperation = 'screen';
+                    ctx.fillStyle = `rgba(255, 0, 0, 0.1)`;
+                    ctx.fillRect(shake, 0, canvas.width, canvas.height);
+                    ctx.fillStyle = `rgba(0, 255, 255, 0.1)`;
+                    ctx.fillRect(-shake, 0, canvas.width, canvas.height);
+                    ctx.globalCompositeOperation = 'source-over';
+                }
+
+                // Clean up old effects
+                if (elapsed > 1000) {
+                    gestureEffects.delete(handId);
+                }
+            });
 
             requestAnimationFrame(animate);
         }
