@@ -38,11 +38,11 @@ function preload() {
 }
 
 function setup() {
-  createCanvas(1200, 1200);
+  createCanvas(1000, 1000);
   textAlign(CENTER, CENTER);
   imageMode(CENTER);
 
-  // Setup ingredient buttons (only 3 ingredients)
+  // Setup ingredient buttons (only 3 ingredients) - positioned on left
   let ingredientImgs = [mushImg, pepImg, basilImg];
   let ingredientNames = ['mush', 'pep', 'basil'];
 
@@ -50,9 +50,9 @@ function setup() {
     ingredients.push({
       img: ingredientImgs[i],
       name: ingredientNames[i],
-      x: 150,
-      y: 250 + i * 200,
-      size: 120
+      x: 120,
+      y: 200 + i * 250,
+      size: 180
     });
   }
 }
@@ -80,11 +80,11 @@ function drawStartScreen() {
   stroke(0);
   strokeWeight(6);
   textSize(96);
-  text('PIZZA MAKER', width / 2, 250);
+  text('PIZZA MAKER', width / 2, 150);
 
   // Start button
   let btnX = width / 2;
-  let btnY = height / 2 + 150;
+  let btnY = height / 2 + 200;
   let btnW = 300;
   let btnH = 80;
 
@@ -105,92 +105,61 @@ function drawStartScreen() {
 }
 
 function drawSauceChoice() {
-  // NO base.PNG background - just plain background
+  // NO base.PNG background
 
   // Title
   fill(0);
   stroke(255);
   strokeWeight(6);
   textSize(72);
-  text('Choose Your Sauce', width / 2, 150);
+  text('Choose Your Sauce', width / 2, 80);
 
-  // Greens sauce
-  let greenX = width / 3;
-  let greenY = height / 2;
-  image(greensImg, greenX, greenY, 350, 350);
+  // Greens sauce - MUCH BIGGER
+  let greenX = width / 4;
+  let greenY = height / 2 + 50;
+  image(greensImg, greenX, greenY, 450, 450);
 
-  // Reds sauce
-  let redX = 2 * width / 3;
-  let redY = height / 2;
-  image(redsImg, redX, redY, 350, 350);
-
-  // Hover effect
-  if (dist(mouseX, mouseY, greenX, greenY) < 175) {
-    noFill();
-    stroke(255, 255, 0);
-    strokeWeight(8);
-    ellipse(greenX, greenY, 370, 370);
-  }
-
-  if (dist(mouseX, mouseY, redX, redY) < 175) {
-    noFill();
-    stroke(255, 255, 0);
-    strokeWeight(8);
-    ellipse(redX, redY, 370, 370);
-  }
+  // Reds sauce - MUCH BIGGER
+  let redX = 3 * width / 4;
+  let redY = height / 2 + 50;
+  image(redsImg, redX, redY, 450, 450);
 }
 
 function drawCheeseScreen() {
   // NO base.PNG background
 
-  // Show selected sauce (larger)
+  // Show selected sauce - HUGE
   let sauceImg = selectedSauce === 'green' ? gsauceImg : rsauceImg;
-  image(sauceImg, width / 2, height / 2, 600, 600);
+  image(sauceImg, width / 2, height / 2 - 50, 700, 700);
 
   // Title
   fill(0);
   stroke(255);
   strokeWeight(6);
   textSize(72);
-  text('Add Cheese!', width / 2, 120);
+  text('Add Cheese!', width / 2, 60);
 
-  // Cheese
+  // Cheese - BIGGER
   let cheeseX = width / 2;
-  let cheeseY = height - 200;
-  image(cheezeImg, cheeseX, cheeseY, 300, 300);
-
-  // Hover effect
-  if (dist(mouseX, mouseY, cheeseX, cheeseY) < 150) {
-    noFill();
-    stroke(255, 255, 0);
-    strokeWeight(8);
-    ellipse(cheeseX, cheeseY, 320, 320);
-  }
+  let cheeseY = height - 120;
+  image(cheezeImg, cheeseX, cheeseY, 400, 400);
 }
 
 function drawToppingScreen() {
   // NO base.PNG background
 
-  // Pizza (much larger)
+  // Pizza - HUGE
   let pizzaImg = selectedSauce === 'green' ? gpizzaImg : rpizzaImg;
-  image(pizzaImg, width / 2 + 50, height / 2, 700, 700);
+  image(pizzaImg, width / 2 + 100, height / 2, 800, 800);
 
   // Draw placed toppings
   for (let t of toppings) {
     image(t.img, t.x, t.y, t.size, t.size);
   }
 
-  // Draw ingredient buttons on left side
+  // Draw ingredient buttons on left side - BIGGER
   for (let ing of ingredients) {
     image(ing.img, ing.x, ing.y, ing.size, ing.size);
-
-    // Highlight on hover
-    if (dist(mouseX, mouseY, ing.x, ing.y) < ing.size / 2) {
-      noFill();
-      stroke(255, 255, 0);
-      strokeWeight(5);
-      ellipse(ing.x, ing.y, ing.size + 15, ing.size + 15);
-    }
   }
 
   // Draw dragged topping
@@ -199,8 +168,8 @@ function drawToppingScreen() {
   }
 
   // Done button
-  let btnX = width / 2 + 50;
-  let btnY = height - 80;
+  let btnX = width / 2 + 100;
+  let btnY = height - 60;
   let btnW = 200;
   let btnH = 70;
 
@@ -224,7 +193,7 @@ function mousePressed() {
   if (gameState === 0) {
     // Start button
     let btnX = width / 2;
-    let btnY = height / 2 + 150;
+    let btnY = height / 2 + 200;
     let btnW = 300;
     let btnH = 80;
 
@@ -232,36 +201,30 @@ function mousePressed() {
       gameState = 1;
     }
   } else if (gameState === 1) {
-    // Sauce selection
-    let greenX = width / 3;
-    let greenY = height / 2;
-    let redX = 2 * width / 3;
-    let redY = height / 2;
-
-    if (dist(mouseX, mouseY, greenX, greenY) < 175) {
+    // Sauce selection - just check which half of screen
+    if (mouseX < width / 2) {
+      // Left side - green
       selectedSauce = 'green';
       gameState = 2;
-    } else if (dist(mouseX, mouseY, redX, redY) < 175) {
+    } else {
+      // Right side - red
       selectedSauce = 'red';
       gameState = 2;
     }
   } else if (gameState === 2) {
-    // Cheese click
-    let cheeseX = width / 2;
-    let cheeseY = height - 200;
-
-    if (dist(mouseX, mouseY, cheeseX, cheeseY) < 150) {
+    // Cheese click - just check if clicked on bottom half
+    if (mouseY > height / 2) {
       gameState = 3;
     }
   } else if (gameState === 3) {
     // Check if clicking ingredient
     for (let ing of ingredients) {
       if (dist(mouseX, mouseY, ing.x, ing.y) < ing.size / 2) {
-        // Start dragging - create a copy (MUCH BIGGER toppings)
+        // Start dragging - create a copy (HUGE toppings)
         draggedTopping = {
           img: ing.img,
           name: ing.name,
-          size: 150,  // MUCH BIGGER!
+          size: 200,  // HUGE!
           x: mouseX,
           y: mouseY
         };
@@ -272,8 +235,8 @@ function mousePressed() {
     }
 
     // Check done button
-    let btnX = width / 2 + 50;
-    let btnY = height - 80;
+    let btnX = width / 2 + 100;
+    let btnY = height - 60;
     let btnW = 200;
     let btnH = 70;
 
@@ -300,9 +263,9 @@ function mouseDragged() {
 function mouseReleased() {
   if (gameState === 3 && draggedTopping !== null) {
     // Drop the topping on the pizza
-    let pizzaCenterX = width / 2 + 50;
+    let pizzaCenterX = width / 2 + 100;
     let pizzaCenterY = height / 2;
-    let pizzaRadius = 350;
+    let pizzaRadius = 400;
 
     // Check if dropped on pizza area
     if (dist(mouseX, mouseY, pizzaCenterX, pizzaCenterY) < pizzaRadius) {
