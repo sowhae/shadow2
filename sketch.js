@@ -24,19 +24,19 @@ let dragOffsetY = 0;
 let ingredients = [];
 
 function preload() {
-  baseImg = loadImage('/images/base.PNG');
-  greensImg = loadImage('/images/greens.PNG');
-  redsImg = loadImage('/images/reds.PNG');
-  gsauceImg = loadImage('/images/gsauce.PNG');
-  rsauceImg = loadImage('/images/rsauce.PNG');
-  cheezeImg = loadImage('/images/cheeze.PNG');
-  gpizzaImg = loadImage('/images/gpizza.PNG');
-  rpizzaImg = loadImage('/images/rpizza.PNG');
-  oliveImg = loadImage('/images/olive.PNG');
-  mushImg = loadImage('/images/mush.PNG');
-  pepImg = loadImage('/images/pep.PNG');
-  basilImg = loadImage('/images/basil.PNG');
-  pineImg = loadImage('/images/pine.PNG');
+  baseImg = loadImage('images/base.PNG');
+  greensImg = loadImage('images/greens.PNG');
+  redsImg = loadImage('images/reds.PNG');
+  gsauceImg = loadImage('images/gsauce.PNG');
+  rsauceImg = loadImage('images/rsauce.PNG');
+  cheezeImg = loadImage('images/cheeze.PNG');
+  gpizzaImg = loadImage('images/gpizza.PNG');
+  rpizzaImg = loadImage('images/rpizza.PNG');
+  oliveImg = loadImage('images/olive.PNG');
+  mushImg = loadImage('images/mush.PNG');
+  pepImg = loadImage('images/pep.PNG');
+  basilImg = loadImage('images/basil.PNG');
+  pineImg = loadImage('images/pine.PNG');
 }
 
 function setup() {
