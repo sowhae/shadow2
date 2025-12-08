@@ -17,6 +17,7 @@ let toppings = [];
 
 // Dragging
 let draggedTopping = null;
+let draggedCheese = false;
 let dragOffsetX = 0;
 let dragOffsetY = 0;
 
@@ -40,7 +41,7 @@ function preload() {
 }
 
 function setup() {
-  createCanvas(1400, 900);
+  createCanvas(1400, 850);
   textAlign(CENTER, CENTER);
   imageMode(CENTER);
 
@@ -144,7 +145,7 @@ function drawSauceChoice() {
 function drawCheeseScreen() {
   // Sauce - BIGGER
   let sauceImg = selectedSauce === 'green' ? gsauceImg : rsauceImg;
-  image(sauceImg, width / 2, height / 2 - 20, 650, 650);
+  image(sauceImg, width / 2, height / 2 - 20, 600, 600);
 
   // Title
   fill(255, 180, 0);
@@ -152,12 +153,17 @@ function drawCheeseScreen() {
   strokeWeight(6);
   textSize(90);
   textStyle(BOLD);
-  text('Add Cheese!', width / 2, 60);
+  text('Drag Cheese to Pizza!', width / 2, 60);
 
-  // Cheese - BIGGER
-  let cheeseX = width / 2;
-  let cheeseY = height - 130;
-  image(cheezeImg, cheeseX, cheeseY, 400, 400);
+  // Cheese - draggable
+  if (!draggedCheese) {
+    let cheeseX = width / 2;
+    let cheeseY = height - 130;
+    image(cheezeImg, cheeseX, cheeseY, 350, 350);
+  } else {
+    // Show cheese being dragged
+    image(cheezeImg, mouseX, mouseY, 350, 350);
+  }
 }
 
 function drawToppingScreen() {
@@ -224,9 +230,11 @@ function mousePressed() {
       gameState = 2;
     }
   } else if (gameState === 2) {
-    // Cheese click - click bottom half
-    if (mouseY > height / 2) {
-      gameState = 3;
+    // Check if clicking cheese to drag
+    let cheeseX = width / 2;
+    let cheeseY = height - 130;
+    if (dist(mouseX, mouseY, cheeseX, cheeseY) < 175) {
+      draggedCheese = true;
     }
   } else if (gameState === 3) {
     // Check if clicking ingredient
@@ -269,14 +277,27 @@ function mousePressed() {
 }
 
 function mouseDragged() {
-  if (gameState === 3 && draggedTopping !== null) {
+  if (gameState === 2 && draggedCheese) {
+    // Cheese is being dragged - nothing special needed, just redraw
+  } else if (gameState === 3 && draggedTopping !== null) {
     draggedTopping.x = mouseX;
     draggedTopping.y = mouseY;
   }
 }
 
 function mouseReleased() {
-  if (gameState === 3 && draggedTopping !== null) {
+  if (gameState === 2 && draggedCheese) {
+    // Check if cheese was dragged to the pizza
+    let pizzaCenterX = width / 2;
+    let pizzaCenterY = height / 2 - 20;
+
+    if (dist(mouseX, mouseY, pizzaCenterX, pizzaCenterY) < 300) {
+      // Cheese added! Go to toppings screen
+      gameState = 3;
+    }
+
+    draggedCheese = false;
+  } else if (gameState === 3 && draggedTopping !== null) {
     // Drop the topping on the pizza
     let pizzaCenterX = width / 2;
     let pizzaCenterY = height / 2;
