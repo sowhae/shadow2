@@ -40,21 +40,35 @@ function preload() {
 }
 
 function setup() {
-  createCanvas(1200, 800);
+  createCanvas(1400, 900);
   textAlign(CENTER, CENTER);
   imageMode(CENTER);
 
-  // Setup ingredient buttons - ALL 5 ingredients on left side
-  let ingredientImgs = [mushImg, pepImg, basilImg, oliveImg, pineImg];
-  let ingredientNames = ['mush', 'pep', 'basil', 'olive', 'pine'];
+  // Setup ingredient buttons - 3 on left, 2 on right
+  let leftIngredients = [mushImg, pepImg, basilImg];
+  let rightIngredients = [oliveImg, pineImg];
+  let leftNames = ['mush', 'pep', 'basil'];
+  let rightNames = ['olive', 'pine'];
 
-  for (let i = 0; i < ingredientImgs.length; i++) {
+  // Left side ingredients
+  for (let i = 0; i < leftIngredients.length; i++) {
     ingredients.push({
-      img: ingredientImgs[i],
-      name: ingredientNames[i],
-      x: 100,
-      y: 150 + i * 160,
-      size: 140
+      img: leftIngredients[i],
+      name: leftNames[i],
+      x: 120,
+      y: 200 + i * 220,
+      size: 200
+    });
+  }
+
+  // Right side ingredients
+  for (let i = 0; i < rightIngredients.length; i++) {
+    ingredients.push({
+      img: rightIngredients[i],
+      name: rightNames[i],
+      x: width - 120,
+      y: 250 + i * 280,
+      size: 200
     });
   }
 }
@@ -74,21 +88,21 @@ function draw() {
 }
 
 function drawStartScreen() {
-  image(baseImg, width / 2, height / 2, 800, 800);
+  image(baseImg, width / 2, height / 2, 900, 900);
 
   // Title
   fill(255, 100, 50);
   stroke(255);
   strokeWeight(8);
-  textSize(110);
+  textSize(120);
   textStyle(BOLD);
-  text('PIZZA MAKER', width / 2, 120);
+  text('PIZZA MAKER', width / 2, 140);
 
   // Start button
   let btnX = width / 2;
-  let btnY = height / 2 + 150;
-  let btnW = 350;
-  let btnH = 90;
+  let btnY = height / 2 + 180;
+  let btnW = 380;
+  let btnH = 100;
 
   if (isMouseOver(btnX - btnW/2, btnY - btnH/2, btnW, btnH)) {
     fill(120, 220, 120);
@@ -102,7 +116,7 @@ function drawStartScreen() {
 
   fill(255);
   noStroke();
-  textSize(52);
+  textSize(56);
   textStyle(BOLD);
   text('START', btnX, btnY);
 }
@@ -112,44 +126,44 @@ function drawSauceChoice() {
   fill(50);
   stroke(255);
   strokeWeight(6);
-  textSize(80);
+  textSize(90);
   textStyle(BOLD);
-  text('Choose Your Sauce', width / 2, 60);
+  text('Choose Your Sauce', width / 2, 80);
 
-  // Greens sauce
+  // Greens sauce - BIGGER
   let greenX = width / 3;
-  let greenY = height / 2;
-  image(greensImg, greenX, greenY, 380, 380);
+  let greenY = height / 2 + 20;
+  image(greensImg, greenX, greenY, 500, 500);
 
-  // Reds sauce
+  // Reds sauce - BIGGER
   let redX = 2 * width / 3;
-  let redY = height / 2;
-  image(redsImg, redX, redY, 380, 380);
+  let redY = height / 2 + 20;
+  image(redsImg, redX, redY, 500, 500);
 }
 
 function drawCheeseScreen() {
-  // Sauce
+  // Sauce - BIGGER
   let sauceImg = selectedSauce === 'green' ? gsauceImg : rsauceImg;
-  image(sauceImg, width / 2, height / 2 - 20, 500, 500);
+  image(sauceImg, width / 2, height / 2 - 20, 650, 650);
 
   // Title
   fill(255, 180, 0);
   stroke(255);
   strokeWeight(6);
-  textSize(80);
+  textSize(90);
   textStyle(BOLD);
-  text('Add Cheese!', width / 2, 50);
+  text('Add Cheese!', width / 2, 60);
 
-  // Cheese
+  // Cheese - BIGGER
   let cheeseX = width / 2;
-  let cheeseY = height - 110;
-  image(cheezeImg, cheeseX, cheeseY, 300, 300);
+  let cheeseY = height - 130;
+  image(cheezeImg, cheeseX, cheeseY, 400, 400);
 }
 
 function drawToppingScreen() {
-  // Pizza
+  // Pizza - MUCH BIGGER
   let pizzaImg = selectedSauce === 'green' ? gpizzaImg : rpizzaImg;
-  image(pizzaImg, width / 2 + 80, height / 2, 650, 650);
+  image(pizzaImg, width / 2, height / 2, 800, 800);
 
   // Draw placed toppings
   for (let t of toppings) {
@@ -167,10 +181,10 @@ function drawToppingScreen() {
   }
 
   // Done button
-  let btnX = width / 2 + 80;
-  let btnY = height - 50;
-  let btnW = 220;
-  let btnH = 70;
+  let btnX = width / 2;
+  let btnY = height - 60;
+  let btnW = 240;
+  let btnH = 75;
 
   if (isMouseOver(btnX - btnW/2, btnY - btnH/2, btnW, btnH)) {
     fill(120, 220, 255);
@@ -184,7 +198,7 @@ function drawToppingScreen() {
 
   fill(255);
   noStroke();
-  textSize(44);
+  textSize(48);
   textStyle(BOLD);
   text('DONE', btnX, btnY);
 }
@@ -193,9 +207,9 @@ function mousePressed() {
   if (gameState === 0) {
     // Start button
     let btnX = width / 2;
-    let btnY = height / 2 + 200;
-    let btnW = 350;
-    let btnH = 90;
+    let btnY = height / 2 + 180;
+    let btnW = 380;
+    let btnH = 100;
 
     if (isMouseOver(btnX - btnW/2, btnY - btnH/2, btnW, btnH)) {
       gameState = 1;
@@ -218,11 +232,11 @@ function mousePressed() {
     // Check if clicking ingredient
     for (let ing of ingredients) {
       if (dist(mouseX, mouseY, ing.x, ing.y) < ing.size / 2) {
-        // Start dragging - create a copy
+        // Start dragging - create a copy (BIGGER topping)
         draggedTopping = {
           img: ing.img,
           name: ing.name,
-          size: 180,
+          size: 220,
           x: mouseX,
           y: mouseY
         };
@@ -233,10 +247,10 @@ function mousePressed() {
     }
 
     // Check done button
-    let btnX = width / 2 + 80;
-    let btnY = height - 50;
-    let btnW = 220;
-    let btnH = 70;
+    let btnX = width / 2;
+    let btnY = height - 60;
+    let btnW = 240;
+    let btnH = 75;
 
     if (isMouseOver(btnX - btnW/2, btnY - btnH/2, btnW, btnH)) {
       // Pizza complete!
@@ -245,7 +259,7 @@ function mousePressed() {
       fill(255, 100, 50);
       stroke(255);
       strokeWeight(8);
-      textSize(110);
+      textSize(120);
       textStyle(BOLD);
       text('Pizza Complete!', width / 2, height / 2);
 
@@ -264,9 +278,9 @@ function mouseDragged() {
 function mouseReleased() {
   if (gameState === 3 && draggedTopping !== null) {
     // Drop the topping on the pizza
-    let pizzaCenterX = width / 2 + 80;
+    let pizzaCenterX = width / 2;
     let pizzaCenterY = height / 2;
-    let pizzaRadius = 325;
+    let pizzaRadius = 400;
 
     if (dist(mouseX, mouseY, pizzaCenterX, pizzaCenterY) < pizzaRadius) {
       toppings.push({
