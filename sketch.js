@@ -40,7 +40,7 @@ function preload() {
 }
 
 function setup() {
-  createCanvas(1000, 1000);
+  createCanvas(1200, 800);
   textAlign(CENTER, CENTER);
   imageMode(CENTER);
 
@@ -60,7 +60,7 @@ function setup() {
 }
 
 function draw() {
-  background(250, 240, 230); // Warm background
+  background(250, 240, 220); // Solid background
 
   if (gameState === 0) {
     drawStartScreen();
@@ -74,39 +74,21 @@ function draw() {
 }
 
 function drawStartScreen() {
-  // Background with gradient effect
-  for (let i = 0; i < height; i++) {
-    let inter = map(i, 0, height, 0, 1);
-    let c = lerpColor(color(255, 240, 200), color(255, 200, 150), inter);
-    stroke(c);
-    line(0, i, width, i);
-  }
+  image(baseImg, width / 2, height / 2, 800, 800);
 
-  image(baseImg, width / 2, height / 2, width, height);
-
-  // Title with glow effect
-  drawingContext.shadowBlur = 20;
-  drawingContext.shadowColor = 'rgba(255, 150, 0, 0.5)';
-
+  // Title
   fill(255, 100, 50);
   stroke(255);
   strokeWeight(8);
   textSize(110);
   textStyle(BOLD);
-  text('PIZZA MAKER', width / 2, 150);
+  text('PIZZA MAKER', width / 2, 120);
 
-  drawingContext.shadowBlur = 0;
-
-  // Pretty start button with shadow
+  // Start button
   let btnX = width / 2;
-  let btnY = height / 2 + 200;
+  let btnY = height / 2 + 150;
   let btnW = 350;
   let btnH = 90;
-
-  // Button shadow
-  fill(0, 0, 0, 50);
-  noStroke();
-  rect(btnX - btnW/2 + 5, btnY - btnH/2 + 5, btnW, btnH, 20);
 
   if (isMouseOver(btnX - btnW/2, btnY - btnH/2, btnW, btnH)) {
     fill(120, 220, 120);
@@ -126,156 +108,69 @@ function drawStartScreen() {
 }
 
 function drawSauceChoice() {
-  // Gradient background
-  for (let i = 0; i < height; i++) {
-    let inter = map(i, 0, height, 0, 1);
-    let c = lerpColor(color(200, 255, 200), color(255, 200, 200), inter);
-    stroke(c);
-    line(0, i, width, i);
-  }
-
-  // Title with shadow
-  drawingContext.shadowBlur = 15;
-  drawingContext.shadowColor = 'rgba(0, 0, 0, 0.3)';
-
+  // Title
   fill(50);
   stroke(255);
   strokeWeight(6);
   textSize(80);
   textStyle(BOLD);
-  text('Choose Your Sauce', width / 2, 80);
+  text('Choose Your Sauce', width / 2, 60);
 
-  drawingContext.shadowBlur = 0;
+  // Greens sauce
+  let greenX = width / 3;
+  let greenY = height / 2;
+  image(greensImg, greenX, greenY, 380, 380);
 
-  // Greens sauce with shadow
-  let greenX = width / 4;
-  let greenY = height / 2 + 50;
-
-  // Shadow
-  fill(0, 0, 0, 30);
-  noStroke();
-  ellipse(greenX, greenY + 10, 460, 460);
-
-  image(greensImg, greenX, greenY, 450, 450);
-
-  // Reds sauce with shadow
-  let redX = 3 * width / 4;
-  let redY = height / 2 + 50;
-
-  // Shadow
-  fill(0, 0, 0, 30);
-  noStroke();
-  ellipse(redX, redY + 10, 460, 460);
-
-  image(redsImg, redX, redY, 450, 450);
+  // Reds sauce
+  let redX = 2 * width / 3;
+  let redY = height / 2;
+  image(redsImg, redX, redY, 380, 380);
 }
 
 function drawCheeseScreen() {
-  // Gradient background
-  for (let i = 0; i < height; i++) {
-    let inter = map(i, 0, height, 0, 1);
-    let c = lerpColor(color(255, 255, 200), color(255, 230, 150), inter);
-    stroke(c);
-    line(0, i, width, i);
-  }
-
-  // Sauce with shadow
+  // Sauce
   let sauceImg = selectedSauce === 'green' ? gsauceImg : rsauceImg;
-
-  fill(0, 0, 0, 30);
-  noStroke();
-  ellipse(width / 2, height / 2 - 40, 720, 720);
-
-  image(sauceImg, width / 2, height / 2 - 50, 700, 700);
+  image(sauceImg, width / 2, height / 2 - 20, 500, 500);
 
   // Title
-  drawingContext.shadowBlur = 15;
-  drawingContext.shadowColor = 'rgba(0, 0, 0, 0.3)';
-
   fill(255, 180, 0);
   stroke(255);
   strokeWeight(6);
   textSize(80);
   textStyle(BOLD);
-  text('Add Cheese!', width / 2, 60);
+  text('Add Cheese!', width / 2, 50);
 
-  drawingContext.shadowBlur = 0;
-
-  // Cheese with shadow
+  // Cheese
   let cheeseX = width / 2;
-  let cheeseY = height - 120;
-
-  fill(0, 0, 0, 30);
-  noStroke();
-  ellipse(cheeseX, cheeseY + 10, 420, 420);
-
-  image(cheezeImg, cheeseX, cheeseY, 400, 400);
+  let cheeseY = height - 110;
+  image(cheezeImg, cheeseX, cheeseY, 300, 300);
 }
 
 function drawToppingScreen() {
-  // Gradient background
-  for (let i = 0; i < height; i++) {
-    let inter = map(i, 0, height, 0, 1);
-    let c = lerpColor(color(255, 240, 220), color(255, 220, 200), inter);
-    stroke(c);
-    line(0, i, width, i);
-  }
-
-  // Pizza with shadow
+  // Pizza
   let pizzaImg = selectedSauce === 'green' ? gpizzaImg : rpizzaImg;
-
-  fill(0, 0, 0, 40);
-  noStroke();
-  ellipse(width / 2 + 100, height / 2 + 15, 820, 820);
-
-  image(pizzaImg, width / 2 + 100, height / 2, 800, 800);
+  image(pizzaImg, width / 2 + 80, height / 2, 650, 650);
 
   // Draw placed toppings
   for (let t of toppings) {
-    // Shadow for each topping
-    fill(0, 0, 0, 30);
-    noStroke();
-    ellipse(t.x + 3, t.y + 3, t.size + 10, t.size + 10);
     image(t.img, t.x, t.y, t.size, t.size);
   }
 
-  // Draw ingredient buttons with shadows
+  // Draw ingredient buttons
   for (let ing of ingredients) {
-    // Shadow
-    fill(0, 0, 0, 40);
-    noStroke();
-    ellipse(ing.x + 3, ing.y + 3, ing.size + 10, ing.size + 10);
-
-    // Ingredient
     image(ing.img, ing.x, ing.y, ing.size, ing.size);
-
-    // Hover glow
-    if (dist(mouseX, mouseY, ing.x, ing.y) < ing.size / 2) {
-      noFill();
-      stroke(255, 200, 0, 150);
-      strokeWeight(4);
-      ellipse(ing.x, ing.y, ing.size + 20, ing.size + 20);
-    }
   }
 
-  // Draw dragged topping with shadow
+  // Draw dragged topping
   if (draggedTopping !== null) {
-    fill(0, 0, 0, 30);
-    noStroke();
-    ellipse(mouseX + 5, mouseY + 5, draggedTopping.size + 10, draggedTopping.size + 10);
     image(draggedTopping.img, mouseX, mouseY, draggedTopping.size, draggedTopping.size);
   }
 
-  // Pretty done button
-  let btnX = width / 2 + 100;
-  let btnY = height - 60;
+  // Done button
+  let btnX = width / 2 + 80;
+  let btnY = height - 50;
   let btnW = 220;
-  let btnH = 75;
-
-  // Button shadow
-  fill(0, 0, 0, 50);
-  noStroke();
-  rect(btnX - btnW/2 + 4, btnY - btnH/2 + 4, btnW, btnH, 20);
+  let btnH = 70;
 
   if (isMouseOver(btnX - btnW/2, btnY - btnH/2, btnW, btnH)) {
     fill(120, 220, 255);
@@ -338,17 +233,14 @@ function mousePressed() {
     }
 
     // Check done button
-    let btnX = width / 2 + 100;
-    let btnY = height - 60;
+    let btnX = width / 2 + 80;
+    let btnY = height - 50;
     let btnW = 220;
-    let btnH = 75;
+    let btnH = 70;
 
     if (isMouseOver(btnX - btnW/2, btnY - btnH/2, btnW, btnH)) {
       // Pizza complete!
-      background(255, 230, 200);
-
-      drawingContext.shadowBlur = 30;
-      drawingContext.shadowColor = 'rgba(255, 150, 0, 0.5)';
+      background(250, 240, 220);
 
       fill(255, 100, 50);
       stroke(255);
@@ -372,9 +264,9 @@ function mouseDragged() {
 function mouseReleased() {
   if (gameState === 3 && draggedTopping !== null) {
     // Drop the topping on the pizza
-    let pizzaCenterX = width / 2 + 100;
+    let pizzaCenterX = width / 2 + 80;
     let pizzaCenterY = height / 2;
-    let pizzaRadius = 400;
+    let pizzaRadius = 325;
 
     if (dist(mouseX, mouseY, pizzaCenterX, pizzaCenterY) < pizzaRadius) {
       toppings.push({
