@@ -8,9 +8,6 @@ let cheezeImg;
 let gpizzaImg, rpizzaImg;
 let mushImg, pepImg, basilImg;
 
-// Font
-let qilkaFont;
-
 // Current selections
 let selectedSauce = null; // 'green' or 'red'
 let currentPizza = null;
@@ -38,16 +35,12 @@ function preload() {
   mushImg = loadImage('images/mush.PNG');
   pepImg = loadImage('images/pep.PNG');
   basilImg = loadImage('images/basil.PNG');
-
-  // Load Qilka Bold font
-  qilkaFont = loadFont('https://fonts.cdnfonts.com/s/19172/QilkaBold.woff');
 }
 
 function setup() {
   createCanvas(1200, 1200);
   textAlign(CENTER, CENTER);
   imageMode(CENTER);
-  textFont(qilkaFont);
 
   // Setup ingredient buttons (only 3 ingredients)
   let ingredientImgs = [mushImg, pepImg, basilImg];
